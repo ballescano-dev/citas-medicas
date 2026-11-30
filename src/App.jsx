@@ -1,24 +1,15 @@
 import { useEffect, useState } from 'react'
 import * as apiService from './apiService/api'
 import './App.css'
+import Login from './login/login';
 
-function App() {
+export default function App() {
 
   const [cont, setCont] = useState(0)
+
   useEffect(() => {
     apiService.getActiveDates();
-    const login = async (data) => {
-      try {
-        const body = {
-          'username': data.username,
-          'password': data.password
-        }
-        const response = await apiService.login(JSON.stringify(body));
-        localStorage.setItem('access_token', response.access_token);
-      } catch (error) {
-        console.error(error);
-      }
-    };
+
     // login({'username': 'abc', 'password': '1234'});
     // const register = async (data) => {
     //   const body = {
@@ -42,19 +33,26 @@ function App() {
     // } catch (error) {
     //   console.error(error);
     // }
-    
+
   }, [cont]);
 
 
   return (
     <>
-      <section id="center">
-        <button onClick={() => {
-          setCont(cont+1);
-        }}>Pulsa!</button>
-      </section>
+
     </>
   )
 }
 
-export default App
+export async function login(data) {
+  try {
+    const body = {
+      'username': data.username,
+      'password': data.password
+    }
+    const response = await apiService.login(JSON.stringify(body));
+    localStorage.setItem('access_token', response.access_token);
+  } catch (error) {
+    console.error(error);
+  }
+}

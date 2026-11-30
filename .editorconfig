@@ -20,6 +20,7 @@ tab_width = 4
 
 [*.{js,ts,jsx,tsx,mjs,cjs,mts,cts}]
 indent_size = 2
+tab_width = 2
 
 # ==========================================================
 # JSON
@@ -27,6 +28,7 @@ indent_size = 2
 
 [*.{json,jsonc}]
 indent_size = 2
+tab_width = 2
 
 # ==========================================================
 # HTML / CSS / SCSS
@@ -34,6 +36,7 @@ indent_size = 2
 
 [*.{html,htm,css,scss,sass,less}]
 indent_size = 2
+tab_width = 2
 
 # ==========================================================
 # JAVA / KOTLIN
@@ -48,6 +51,7 @@ indent_size = 4
 
 [*.{xml,xsd,xsl,xslt}]
 indent_size = 2
+tab_width = 2
 
 # ==========================================================
 # YAML
@@ -55,6 +59,7 @@ indent_size = 2
 
 [*.{yml,yaml}]
 indent_size = 2
+tab_width = 2
 
 # ==========================================================
 # PYTHON
@@ -69,6 +74,7 @@ indent_size = 4
 
 [*.{sh,bash}]
 indent_size = 2
+tab_width = 2
 
 # ==========================================================
 # SQL
@@ -97,6 +103,8 @@ indent_style = tab
 
 [*.editorconfig]
 indent_size = 2
+tab_width = 2
 
 [*.{properties,ini,toml}]
 indent_size = 2
+tab_width = 2
