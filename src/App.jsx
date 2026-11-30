@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as apiService from './apiService/api'
 import './App.css'
+import { Header } from './header/header';
 
 export default function App() {
 
@@ -13,7 +14,7 @@ export default function App() {
 
   return (
     <>
-
+      <Header/>
     </>
   )
 }

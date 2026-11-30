@@ -16,7 +16,7 @@ export default function Login() {
     }
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault();
     let formData = {};
     console.log(event.target.children[1].value, event.target.children[3].value)
@@ -29,9 +29,9 @@ export default function Login() {
     <h1>Iniciar sesión</h1>
     <form action="" method="post" className='input-group align-items-center' onSubmit={(e) => handleSubmit(e)}>
       <label htmlFor="username-input" className='form-label'>Usuario</label>
-      <input type="text" name="username" id="username-input" className='form-control' />
+      <input type="text" name="username" id="username-input" className='form-control' required/>
       <label htmlFor="password-input">Contraseña</label>
-      <input type="password" name="password" id="password-input" />
+      <input type="password" name="password" id="password-input" required/>
       <input type="submit" value="Iniciar sesión"/>
     </form>
     <p>¿No tienes cuenta? Regístrate gratis <Link to="/register">aquí</Link>.</p>
