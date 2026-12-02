@@ -1,4 +1,4 @@
-import { TOKEN } from './../config.js';
+import { TOKEN } from '../config.js';
 
 const API_BASE = 'http://localhost:5001/';
 

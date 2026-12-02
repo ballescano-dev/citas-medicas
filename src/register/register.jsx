@@ -1,12 +1,11 @@
 import { Link, redirect } from 'react-router-dom';
-import * as apiService from './../apiService/api'
+import * as apiService from '../services/api-service'
 import './register.css';
 
 export default function Register() {
-  async function register(event) {
+  async function register(event, formData) {
     event.preventDefault();
     try {
-      let formData = {};
       const body = {
         'username': formData.username,
         'password': formData.password,
@@ -25,14 +24,15 @@ export default function Register() {
   }
   function handleSubmit(event) {
     event.preventDefault();
-    let formData = {};
-    formData.username = event.target.children[1].value;
-    formData.password = event.target.children[3].value;
-    formData.date = event.target.children[5].value;
-    formData.email = event.target.children[7].value;
-    formData.name = event.target.children[9].value;
-    formData.lastname = event.target.children[11].value;
-    formData.phone = event.target.children[13].value;
+    const formData = {
+      'username': event.target.elements.username.value,
+      'password': event.target.elements.password.value,
+      'date': event.target.elements.date.value,
+      'email': event.target.elements.email.value,
+      'name': event.target.elements.name.value,
+      'lastname': event.target.elements.lastname.value,
+      'phone': event.target.elements.phone.value
+    };
     register(formData);
   }
   return(

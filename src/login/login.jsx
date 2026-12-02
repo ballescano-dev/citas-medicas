@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import * as apiService from './../apiService/api'
+import * as apiService from '../services/api-service'
 import './login.css';
 
 export default function Login() {
@@ -18,10 +18,10 @@ export default function Login() {
 
   function handleSubmit(event) {
     event.preventDefault();
-    let formData = {};
-    console.log(event.target.children[1].value, event.target.children[3].value)
-    formData.username = event.target.children[1].value;
-    formData.password = event.target.children[3].value;
+    let formData = {
+      'username': event.target.elements.username.value,
+      'password': event.target.elements.password.value
+    };
     login(formData);
   }
 
@@ -34,6 +34,6 @@ export default function Login() {
       <input type="password" name="password" id="password-input" required/>
       <input type="submit" value="Iniciar sesión"/>
     </form>
-    <p>¿No tienes cuenta? Regístrate gratis <Link to="/register">aquí</Link>.</p>
+    <p>¿No tienes cuenta? Regístrate <Link to="/register">aquí</Link>.</p>
   </>);
 }
