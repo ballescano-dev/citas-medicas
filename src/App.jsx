@@ -1,20 +1,16 @@
-import { useEffect, useState } from 'react'
-import * as apiService from './apiService/api'
-import './App.css'
-import { Header } from './header/header';
+import { useEffect } from 'react';
+import { TOKEN } from './config';
+import Login from './login/login';
+import { Home } from './home/home';
 
 export default function App() {
-
-  const [cont, setCont] = useState(0)
+  function validateToken() {
+    return TOKEN ? <Home/> : <Login/>;
+  }
 
   useEffect(() => {
-    apiService.getActiveDates();
-  }, [cont]);
+    validateToken();
+  }, []);
 
-
-  return (
-    <>
-      <Header/>
-    </>
-  )
+  // return (<><Header/></>);
 }
