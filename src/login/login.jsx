@@ -25,15 +25,23 @@ export default function Login() {
     login(formData);
   }
 
-  return(<>
-    <h1>Iniciar sesión</h1>
-    <form action="" method="post" className='input-group align-items-center' onSubmit={(e) => handleSubmit(e)}>
-      <label htmlFor="username-input" className='form-label'>Usuario</label>
-      <input type="text" name="username" id="username-input" className='form-control' required/>
-      <label htmlFor="password-input">Contraseña</label>
-      <input type="password" name="password" id="password-input" required/>
-      <input type="submit" value="Iniciar sesión"/>
-    </form>
-    <p>¿No tienes cuenta? Regístrate <Link to="/register">aquí</Link>.</p>
-  </>);
+  return (
+    <>
+      <section className="primary-container">
+        <h1>Iniciar sesión</h1>
+        <form action="" method="post" onSubmit={(e) => handleSubmit(e)}>
+          <div className="item-group">
+            <label htmlFor="username-input" className="form-label">Usuario</label>
+            <input type="text" name="username" id="username-input" className="form-control" required/>
+          </div>
+          <div className="item-group">
+            <label htmlFor="password-input">Contraseña</label>
+            <input type="password" name="password" id="password-input" className="form-control" required/>
+          </div>
+          <input type="submit" value="Iniciar sesión"/>
+        </form>
+        <p>¿No tienes cuenta? Regístrate <Link to="/register">aquí</Link>.</p>
+      </section>
+    </>
+  );
 }

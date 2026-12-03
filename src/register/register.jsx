@@ -1,4 +1,4 @@
-import { Link, redirect } from 'react-router-dom';
+import { redirect } from 'react-router-dom';
 import * as apiService from '../services/api-service'
 import './register.css';
 
@@ -35,41 +35,42 @@ export default function Register() {
     };
     register(formData);
   }
-  return(
+  return (
     <>
-      <h1>Registro</h1>
-      <form action="" method="post" className='form-control align-items-center' onSubmit={(e) => handleSubmit(e)}>
-        <div className="input-group">
-          <label htmlFor="name-input">Nombre</label>
-          <input type="text" name="name" id="name-input" className='form-control' required/>
-        </div>
-        <div className="input-group">
-          <label htmlFor="lastname-input">Apellido</label>
-          <input type="text" name="lastname" id="lastname-input" className='form-control' required/>
-        </div>
-        <div className="input-group">
-          <label htmlFor="date-input">Fecha</label>
-          <input type="date" name="date" id="date-input" className='form-control' required/>
-        </div>
-        <div className="input-group">
-          <label htmlFor="email-input">Correo electrónico</label>
-          <input type="email" name="email" id="email-input" className='form-control' required/>
-        </div>
-        <div className="input-group">
-          <label htmlFor="phone-input">Teléfono</label>
-          <input type="tel" name="phone" id="phone-input" className='form-control' required/>
-        </div>
-        <div className="input-group">
-          <label htmlFor="username-input" className='form-label'>Usuario</label>
-          <input type="text" name="username" id="username-input" className='form-control' required/>
-        </div>
-        <div className="input-group">
-          <label htmlFor="password-input">Contraseña</label>
-          <input type="password" name="password" id="password-input" className='form-control' required/>
-        </div>
-        <input type="submit" value="Registrarme"/>
-      </form>
-      <p>¿Ya tienes cuenta? Inicia sesión <Link to="/login">aquí</Link>.</p>
+      <section id="register" className="col-12 primary-container">
+        <h1>Registro</h1>
+        <form action="#" method="post" onSubmit={(e) => handleSubmit(e)}>
+          <div className="input-group">
+            <label htmlFor="name-input">Nombre</label>
+            <input type="text" name="name" id="name-input" className='form-control' required/>
+          </div>
+          <div className="input-group">
+            <label htmlFor="lastname-input">Apellido</label>
+            <input type="text" name="lastname" id="lastname-input" className='form-control' required/>
+          </div>
+          <div className="input-group">
+            <label htmlFor="date-input">Fecha</label>
+            <input type="date" name="date" id="date-input" className='form-control' required/>
+          </div>
+          <div className="input-group">
+            <label htmlFor="email-input">Correo electrónico</label>
+            <input type="email" name="email" id="email-input" className='form-control' required/>
+          </div>
+          <div className="input-group">
+            <label htmlFor="phone-input">Teléfono</label>
+            <input type="tel" name="phone" id="phone-input" className='form-control' required/>
+          </div>
+          <div className="input-group">
+            <label htmlFor="username-input" className='form-label'>Usuario</label>
+            <input type="text" name="username" id="username-input" className='form-control' required/>
+          </div>
+          <div className="input-group">
+            <label htmlFor="password-input">Contraseña</label>
+            <input type="password" name="password" id="password-input" className='form-control' required/>
+          </div>
+          <input type="submit" value="Registrarme"/>
+        </form>
+      </section>
     </>
   );
 }
