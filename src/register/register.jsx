@@ -38,21 +38,35 @@ export default function Register() {
   return(
     <>
       <h1>Registro</h1>
-      <form action="" method="post" className='input-group align-items-center' onSubmit={(e) => handleSubmit(e)}>
-        <label htmlFor="name-input">Nombre</label>
-        <input type="text" name="name" id="name-input" required/>
-        <label htmlFor="lastname-input">Apellido</label>
-        <input type="text" name="lastname" id="lastname-input" required/>
-        <label htmlFor="date-input">Fecha</label>
-        <input type="date" name="date" id="date-input" required/>
-        <label htmlFor="email-input">Correo electrónico</label>
-        <input type="email" name="email" id="email-input" required/>
-        <label htmlFor="phone-input">Teléfono</label>
-        <input type="tel" name="phone" id="phone-input" required/>
-        <label htmlFor="username-input" className='form-label'>Usuario</label>
-        <input type="text" name="username" id="username-input" className='form-control' required/>
-        <label htmlFor="password-input">Contraseña</label>
-        <input type="password" name="password" id="password-input" required/>
+      <form action="" method="post" className='form-control align-items-center' onSubmit={(e) => handleSubmit(e)}>
+        <div className="input-group">
+          <label htmlFor="name-input">Nombre</label>
+          <input type="text" name="name" id="name-input" className='form-control' required/>
+        </div>
+        <div className="input-group">
+          <label htmlFor="lastname-input">Apellido</label>
+          <input type="text" name="lastname" id="lastname-input" className='form-control' required/>
+        </div>
+        <div className="input-group">
+          <label htmlFor="date-input">Fecha</label>
+          <input type="date" name="date" id="date-input" className='form-control' required/>
+        </div>
+        <div className="input-group">
+          <label htmlFor="email-input">Correo electrónico</label>
+          <input type="email" name="email" id="email-input" className='form-control' required/>
+        </div>
+        <div className="input-group">
+          <label htmlFor="phone-input">Teléfono</label>
+          <input type="tel" name="phone" id="phone-input" className='form-control' required/>
+        </div>
+        <div className="input-group">
+          <label htmlFor="username-input" className='form-label'>Usuario</label>
+          <input type="text" name="username" id="username-input" className='form-control' required/>
+        </div>
+        <div className="input-group">
+          <label htmlFor="password-input">Contraseña</label>
+          <input type="password" name="password" id="password-input" className='form-control' required/>
+        </div>
         <input type="submit" value="Registrarme"/>
       </form>
       <p>¿Ya tienes cuenta? Inicia sesión <Link to="/login">aquí</Link>.</p>

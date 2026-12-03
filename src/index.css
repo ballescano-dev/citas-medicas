@@ -1,0 +1,56 @@
+@import url('/node_modules/bootstrap/dist/css/bootstrap.min.css');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Red+Hat+Text:ital,wght@0,300..700;1,300..700&family=Source+Code+Pro:ital,wght@0,200..900;1,200..900&display=swap');
+
+:root {
+  --success: #15803D;
+  --on-success: #FFFFFF;
+  --success-container: #DCFCE7;
+  --on-success-container: #14532D;
+  --warning: #B45309;
+  --on-warning: #FFFFFF;
+  --warning-container: #FEF3C7;
+  --on-warning-container: #78350F;
+  --primary: #89001A;
+  --on-primary: #FFFFFF;
+  --primary-container: #B50026;
+  --on-primary-container: #FFFFFF;
+  --secondary: #325F9B;
+  --on-secondary: #FFFFFF;
+  --secondary-container: #D5E3FF;
+  --on-secondary-container: #001C3B;
+  --tertiary: #004763;
+  --on-tertiary: #FFFFFF;
+  --tertiary-container: #C5E7FF;
+  --on-tertiary-container: #001E2D;
+  --error: #BA1A1A;
+  --on-error: #FFFFFF;
+  --error-container: #FFDAD6;
+  --on-error-container: #93000A;
+  --background: #F8F9FF;
+  --on-background: #0B1C30;
+  --surface: #F8F9FF;
+  --surface-dim: #DCE9FF;
+  --surface-bright: #FFFFFF;
+  --surface-container-lowest: #FFFFFF;
+  --surface-container-low: #EFF4FF;
+  --surface-container: #E5EEFF;
+  --surface-container-high: #DCE9FF;
+  --surface-container-highest: #D3E4FE;
+  --on-surface: #0B1C30;
+  --surface-variant: #E5EEFF;
+  --on-surface-variant: #38485D;
+  --outline: #68788F;
+  --outline-variant: #B7C8E1;
+  --inverse-surface: #213145;
+  --inverse-on-surface: #EAF1FF;
+  --inverse-primary: #FFB3B1;
+  --title-font: 'Red Hat Text';
+  --body-font: 'Instrument Sans';
+  --info-font: 'Source Code Pro';
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
