@@ -126,7 +126,7 @@ export default function MyProfile({ user }) {
           <p className="profile-eyebrow">Madrid te cuida</p>
           <h1>Mi perfil</h1>
         </div>
-        <Link className="profile-link" to="/">Volver al inicio</Link>
+        <Link className="profile-link" to="/home">Volver al inicio</Link>
       </header>
 
       <section className="profile-card surface-bright" aria-labelledby="profile-name">
