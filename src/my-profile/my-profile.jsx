@@ -158,18 +158,17 @@ export default function MyProfile({ user }) {
 
         <div className="calendar surface-bright">
           <div className="calendar-toolbar">
-            <button type="button" onClick={() => changeMonth(-1)} aria-label="Mes anterior">‹</button>
+            <button type="button" onClick={() => changeMonth(-1)}>‹</button>
             <h3>{monthLabel}</h3>
-            <button type="button" onClick={() => changeMonth(1)} aria-label="Mes siguiente">›</button>
+            <button type="button" onClick={() => changeMonth(1)}>›</button>
           </div>
-          <div className="calendar-grid" role="grid" aria-label={`Calendario de ${monthLabel}`}>
+          <div className="calendar-grid">
             {WEEKDAYS.map((day) => (
               <div className="calendar-weekday" role="columnheader" key={day}>{day}</div>
             ))}
             {calendarDays.map(({ date, key, inMonth, appointments: dayAppointments }) => (
               <button
                 type="button"
-                role="gridcell"
                 key={key}
                 className={[
                   'calendar-day',
@@ -177,8 +176,6 @@ export default function MyProfile({ user }) {
                   key === selectedDate && 'calendar-day--selected',
                   dayAppointments.length > 0 && 'calendar-day--has-appointments'
                 ].filter(Boolean).join(' ')}
-                aria-label={`${date.getDate()} ${formatDate(date)}${dayAppointments.length ? `, ${dayAppointments.length} citas` : ''}`}
-                aria-pressed={key === selectedDate}
                 onClick={() => setSelectedDate(key)}
               >
                 <span>{date.getDate()}</span>
