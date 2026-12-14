@@ -90,7 +90,7 @@ export async function getDatesByDay(day) {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      'day': day
+      'day': formatDateForApi(day)
     })
   });
   if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
