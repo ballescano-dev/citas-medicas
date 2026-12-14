@@ -53,19 +53,18 @@ export async function getActiveDates() {
 }
 
 export async function createDate(data) {
-  const response = await fetch(`${API_BASE}centers`, {
+  const response = await fetch(`${API_BASE}date/create`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      'address': data.address,
-      'name': data.name,
-      'phone': data.phone
+      'center': data.centerName,
+      'date': data.date
     })
   });
   if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
-  return response.status === 200;
+  return true;
 }
 
 export async function deleteDate(data) {

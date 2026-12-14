@@ -10,7 +10,20 @@ const MENU = [
   { id: 'centers', title: 'Centros de salud', description: 'Consulta los centros y sus datos de contacto.' },
 ];
 
-const COLLECTION_KEYS = ['centers', 'dates', 'appointments', 'results', 'data'];
+const COLLECTION_KEYS = [
+  'centers',
+  'dates',
+  'appointments',
+  'results',
+  'data',
+  'hours',
+  'slots',
+  'activeDates',
+  'active_dates',
+  'availableDates',
+  'availableHours',
+  'available_hours'
+];
 
 function toItems(response) {
   if (Array.isArray(response)) return response;
@@ -67,18 +80,42 @@ function formatApiDate(value) {
 }
 
 function dateForBooking(slot, day) {
-  const slotDate = typeof slot === 'string'
-    ? slot
-    : slot?.date ?? slot?.datetime ?? slot?.dateTime;
-  const time = typeof slot === 'string' && slot.includes(':')
-    ? slot
-    : slot?.time ?? slot?.hour;
+  if (typeof slot === 'string') {
+    return /^(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/.test(slot)
+      ? formatApiDate(slot)
+      : `${formatDay(day)} ${slot}`.trim();
+  }
 
-  if (slotDate && slotDate !== time) {
+  const slotDate = slot?.date ?? slot?.datetime ?? slot?.dateTime;
+  const time = slot?.time ?? slot?.hour;
+  if (slotDate) {
     const formattedDate = formatApiDate(slotDate);
     return time ? `${formattedDate} ${time}` : formattedDate;
   }
-  return time ? `${formatDay(day)} ${time}` : formatDay(day);
+  return time ? `${formatDay(day)} ${time}`.trim() : formatDay(day);
+}
+
+function dateIncludedInSlot(slot) {
+  if (typeof slot === 'string') {
+    return /^(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/.test(slot);
+  }
+  return Boolean(slot?.date ?? slot?.datetime ?? slot?.dateTime);
+}
+
+function timeIncludedInSlot(slot) {
+  const value = typeof slot === 'string'
+    ? slot
+    : [slot?.time, slot?.hour, slot?.date, slot?.datetime, slot?.dateTime].filter(Boolean).join(' ');
+  return /\d{1,2}:\d{2}/.test(value);
+}
+
+function slotLabel(slot) {
+  if (typeof slot === 'string') return slot;
+  return [
+    centerName(slot),
+    slot?.date ?? slot?.datetime ?? slot?.dateTime,
+    slot?.time ?? slot?.hour
+  ].filter(Boolean).join(' · ') || itemTitle(slot, 'Horario disponible');
 }
 
 export default function Dashboard({ user, onLogout }) {
@@ -86,9 +123,12 @@ export default function Dashboard({ user, onLogout }) {
   const [activePanel, setActivePanel] = useState('');
   const [items, setItems] = useState([]);
   const [centers, setCenters] = useState([]);
+  const [availableSlots, setAvailableSlots] = useState([]);
   const [slots, setSlots] = useState([]);
   const [selectedCenter, setSelectedCenter] = useState('');
   const [selectedDay, setSelectedDay] = useState('');
+  const [selectedSlot, setSelectedSlot] = useState(null);
+  const [hasSearchedDay, setHasSearchedDay] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -98,12 +138,20 @@ export default function Dashboard({ user, onLogout }) {
     setError('');
     setNotice('');
     setItems([]);
+    setAvailableSlots([]);
     setSlots([]);
+    setSelectedSlot(null);
+    setHasSearchedDay(false);
     setLoading(true);
 
     try {
       if (panel === 'booking') {
-        setCenters(toItems(await apiService.getAllCenters()));
+        const [centerResponse, dateResponse] = await Promise.all([
+          apiService.getAllCenters(),
+          apiService.getActiveDates()
+        ]);
+        setCenters(toItems(centerResponse));
+        setAvailableSlots(toItems(dateResponse));
       } else if (panel === 'available') {
         setItems(toItems(await apiService.getActiveDates()));
       } else if (panel === 'appointments') {
@@ -127,6 +175,8 @@ export default function Dashboard({ user, onLogout }) {
     setError('');
     setNotice('');
     setSlots([]);
+    setSelectedSlot(null);
+    setHasSearchedDay(true);
     setLoading(true);
     try {
       setSlots(toItems(await apiService.getDatesByDay(selectedDay)));
@@ -138,18 +188,34 @@ export default function Dashboard({ user, onLogout }) {
     }
   }
 
-  async function bookSlot(slot) {
+  async function bookSelectedSlot(event) {
+    event.preventDefault();
     setError('');
     setNotice('');
+    if (!selectedSlot) {
+      setError('Selecciona una hora disponible antes de pedir la cita.');
+      return;
+    }
+
+    const { slot, center, day } = selectedSlot;
+    const bookingCenter = center || (typeof slot === 'object' ? centerName(slot) : '') || selectedCenter;
+    const date = dateForBooking(slot, day || selectedDay);
+    if (!bookingCenter || !date.trim() || !timeIncludedInSlot(slot)
+      || (!dateIncludedInSlot(slot) && !day && !selectedDay)) {
+      setError('Selecciona un centro y una disponibilidad que incluya fecha y hora.');
+      return;
+    }
+
     setLoading(true);
     try {
       await apiService.createDate({
-        centerName: selectedCenter,
-        date: dateForBooking(slot, selectedDay)
+        centerName: bookingCenter,
+        date
       });
       setNotice('La solicitud de cita se ha enviado correctamente.');
-      setItems(toItems(await apiService.getMyDates()));
-      setActivePanel('appointments');
+      setSlots([]);
+      setSelectedSlot(null);
+      setHasSearchedDay(false);
     } catch (bookingError) {
       console.error(bookingError);
       setError(bookingError instanceof Error ? bookingError.message : 'No se pudo solicitar la cita.');
@@ -254,7 +320,11 @@ export default function Dashboard({ user, onLogout }) {
                         id="booking-center"
                         className="form-select"
                         value={selectedCenter}
-                        onChange={(event) => setSelectedCenter(event.target.value)}
+                        onChange={(event) => {
+                          setSelectedCenter(event.target.value);
+                          setSelectedSlot(null);
+                          setHasSearchedDay(false);
+                        }}
                         required
                       >
                         <option value="" disabled>Selecciona un centro</option>
@@ -271,7 +341,11 @@ export default function Dashboard({ user, onLogout }) {
                         className="form-control"
                         type="date"
                         value={selectedDay}
-                        onChange={(event) => setSelectedDay(event.target.value)}
+                        onChange={(event) => {
+                          setSelectedDay(event.target.value);
+                          setSelectedSlot(null);
+                          setHasSearchedDay(false);
+                        }}
                         required
                       />
                     </div>
@@ -282,28 +356,72 @@ export default function Dashboard({ user, onLogout }) {
                     </div>
                   </form>
 
-                  {slots.length > 0 && (
-                    <div className="mt-4">
-                      <h3 className="h6 fw-bold">Horarios disponibles</h3>
-                      <div className="list-group">
+                  {(slots.length > 0 || availableSlots.length > 0) && (
+                    <form className="mt-4" onSubmit={bookSelectedSlot}>
+                      {slots.length > 0 && (
+                        <fieldset className="mb-4">
+                          <legend className="h6 fw-bold">Horarios para el día seleccionado</legend>
+                          <div className="list-group">
                         {slots.map((slot, index) => (
-                          <div className="list-group-item d-flex justify-content-between align-items-center gap-3" key={index}>
-                            <span>{itemTitle(slot, `Horario ${index + 1}`)}{itemDetails(slot) ? ` · ${itemDetails(slot)}` : ''}</span>
-                            <button
-                              className="btn btn-primary btn-sm flex-shrink-0"
-                              type="button"
-                              disabled={loading}
-                              onClick={() => bookSlot(slot)}
-                            >
-                              Reservar
-                            </button>
-                          </div>
+                          <label className="list-group-item d-flex align-items-center gap-3" key={index}>
+                            <input
+                              className="form-check-input m-0"
+                              type="radio"
+                              name="selected-slot"
+                              checked={selectedSlot?.source === 'day' && selectedSlot.index === index}
+                              onChange={() => setSelectedSlot({
+                                slot,
+                                center: selectedCenter,
+                                day: selectedDay,
+                                source: 'day',
+                                index
+                              })}
+                            />
+                            <span>{slotLabel(slot)}</span>
+                          </label>
                         ))}
-                      </div>
-                    </div>
+                          </div>
+                        </fieldset>
+                      )}
+
+                      {availableSlots.length > 0 && (
+                        <fieldset>
+                          <legend className="h6 fw-bold">Todas las horas disponibles</legend>
+                          <div className="list-group">
+                            {availableSlots.map((slot, index) => (
+                              <label className="list-group-item d-flex align-items-center gap-3" key={index}>
+                                <input
+                                  className="form-check-input m-0"
+                                  type="radio"
+                                  name="selected-slot"
+                                  checked={selectedSlot?.source === 'active' && selectedSlot.index === index}
+                                  onChange={() => setSelectedSlot({
+                                    slot,
+                                    center: typeof slot === 'object' ? centerName(slot) : '',
+                                    day: dateIncludedInSlot(slot) ? '' : selectedDay,
+                                    source: 'active',
+                                    index
+                                  })}
+                                />
+                                <span>{slotLabel(slot)}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                      )}
+
+                      <button className="btn btn-primary mt-3" type="submit" disabled={loading || !selectedSlot}>
+                        Pedir cita
+                      </button>
+                    </form>
                   )}
-                  {!loading && selectedDay && slots.length === 0 && !error && (
-                    <p className="text-body-secondary mt-3 mb-0">No se han encontrado horarios para ese día.</p>
+                  {!loading && hasSearchedDay && selectedDay && slots.length === 0 && !error && (
+                    <p className="text-body-secondary mt-3 mb-0">
+                      No hay horarios para ese día. Puedes elegir una de las disponibilidades generales.
+                    </p>
+                  )}
+                  {!loading && !slots.length && !availableSlots.length && !error && (
+                    <p className="text-body-secondary mt-3 mb-0">No hay otras horas disponibles en este momento.</p>
                   )}
                 </div>
               )}
