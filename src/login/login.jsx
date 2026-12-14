@@ -30,7 +30,7 @@ export default function Login({ registeredUser, onAuthenticated }) {
         ? registeredUser
         : await apiService.getMyProfile();
       onAuthenticated(profile.user ?? profile);
-      navigate('/my-profile');
+      navigate('/home');
     } catch (error) {
       console.error(error);
       setError('No se pudo iniciar sesión o cargar el perfil. Comprueba tus datos e inténtalo de nuevo.');

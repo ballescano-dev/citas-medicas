@@ -14,7 +14,7 @@ export default function Home({ registeredUser, onRegistered, onAuthenticated }) 
         <div className="container">
           <Link className="navbar-brand home-brand fw-bold" to="/login">Madrid te cuida</Link>
           <nav className="navbar-nav flex-row gap-3" aria-label="Navegación principal">
-            <Link className="nav-link" to="/login">Inicio</Link>
+            <Link className="nav-link" to="/home">Inicio</Link>
             <Link className="nav-link" to="/my-profile">Mi carpeta de salud</Link>
           </nav>
         </div>

@@ -1,0 +1,61 @@
+.dashboard-page {
+  color: var(--on-background);
+  font-family: var(--body-font), sans-serif;
+}
+
+.dashboard-brand,
+.dashboard-brand:hover {
+  color: var(--primary);
+  font-family: var(--title-font), sans-serif;
+}
+
+.dashboard-eyebrow {
+  color: var(--secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dashboard-menu-card {
+  display: flex;
+  align-items: flex-start;
+  padding: 1.5rem;
+  border: 1px solid var(--outline-variant);
+  border-radius: 1rem;
+  background: var(--surface-bright);
+  color: var(--on-surface);
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.dashboard-menu-card:hover,
+.dashboard-menu-card--active {
+  border-color: var(--primary);
+  box-shadow: 0 0.5rem 1.5rem rgb(11 28 48 / 10%);
+  color: var(--on-surface);
+  transform: translateY(-2px);
+}
+
+.dashboard-menu-icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1rem;
+  place-items: center;
+  border-radius: 0.8rem;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.dashboard-panel {
+  border-radius: 1rem;
+}
+
+.dashboard-panel .btn-primary {
+  --bs-btn-bg: var(--primary);
+  --bs-btn-border-color: var(--primary);
+  --bs-btn-hover-bg: var(--primary-container);
+  --bs-btn-hover-border-color: var(--primary-container);
+}
