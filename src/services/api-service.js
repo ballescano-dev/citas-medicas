@@ -2,6 +2,14 @@ import { TOKEN } from '../config.js';
 
 const API_BASE = 'http://localhost:5001/';
 
+function formatDateForApi(value) {
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (isoDate) return `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}`;
+
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return value;
+  throw new Error('Formato de fecha inválido. Usar DD/MM/YYYY.');
+}
+
 // **** CENTERS ****
 export async function getAllCenters() {
   const response = await fetch(`${API_BASE}centers`, {
@@ -140,7 +148,7 @@ export async function register(data) {
     body: JSON.stringify({
       'username': data.username,
       'password': data.password,
-      'date': data.date,
+      'date': formatDateForApi(data.date),
       'email': data.email,
       'name': data.name,
       'lastname': data.lastname,
