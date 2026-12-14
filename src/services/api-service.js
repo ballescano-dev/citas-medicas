@@ -1,6 +1,14 @@
-import { TOKEN } from '../config.js';
-
 const API_BASE = 'http://localhost:5001/';
+
+function getAuthHeaders() {
+  const token = localStorage.getItem('access_token');
+  if (!token) throw new Error('Inicia sesión para continuar.');
+
+  return {
+    'Authorization': `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  };
+}
 
 function formatDateForApi(value) {
   const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -14,10 +22,7 @@ function formatDateForApi(value) {
 export async function getAllCenters() {
   const response = await fetch(`${API_BASE}centers`, {
     method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${TOKEN}`,
-      'Content-Type': 'application/json'
-    }
+    headers: getAuthHeaders()
   });
   if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
   return await response.json();
@@ -26,9 +31,7 @@ export async function getAllCenters() {
 export async function createNewCenter(data) {
   const response = await fetch(`${API_BASE}centers`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       'address': data.address,
       'name': data.name,
@@ -40,39 +43,52 @@ export async function createNewCenter(data) {
 }
 
 // **** DATES ****
-export async function getActiveDates() {
+async function getAllDates() {
   const response = await fetch(`${API_BASE}dates`, {
     method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${TOKEN}`,
-      'Content-Type': 'application/json'
-    }
+    headers: getAuthHeaders()
   });
   if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
   return await response.json();
 }
 
+export async function getActiveDates() {
+  return getAllDates();
+}
+
+export async function getAllAppointments() {
+  return getAllDates();
+}
+
 export async function createDate(data) {
   const response = await fetch(`${API_BASE}date/create`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       'center': data.centerName,
       'date': data.date
     })
   });
-  if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+  if (!response.ok) {
+    const text = await response.text();
+    let message = text;
+    try {
+      const body = text ? JSON.parse(text) : null;
+      message = typeof body === 'object' && body !== null
+        ? body.error ?? body.message ?? body.msg ?? text
+        : body ?? text;
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
+    throw new Error(message || `Error HTTP: ${response.status} ${response.statusText}`);
+  }
   return true;
 }
 
 export async function deleteDate(data) {
   const response = await fetch(`${API_BASE}date/delete`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       'center': data.centerName,
       'date': data.date
@@ -85,9 +101,7 @@ export async function deleteDate(data) {
 export async function getDatesByDay(day) {
   const response = await fetch(`${API_BASE}date/getByDay`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
+    headers: getAuthHeaders(),
     body: JSON.stringify({
       'day': formatDateForApi(day)
     })
@@ -99,10 +113,7 @@ export async function getDatesByDay(day) {
 export async function getMyDates() {
   const response = await fetch(`${API_BASE}date/getByUser`, {
     method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${TOKEN}`,
-      'Content-Type': 'application/json'
-    }
+    headers: getAuthHeaders()
   });
   if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
   return await response.json();
@@ -112,10 +123,7 @@ export async function getMyDates() {
 export async function getMyProfile() {
   const response = await fetch(`${API_BASE}profile`, {
     method: 'GET',
-    headers: {
-      'Authorization': `Bearer ${TOKEN}`,
-      'Content-Type': 'application/json'
-    }
+    headers: getAuthHeaders()
   });
   if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
   return await response.json();

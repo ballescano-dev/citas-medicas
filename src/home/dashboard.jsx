@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import * as apiService from '../services/api-service.js';
 import './dashboard.css';
 
@@ -7,6 +8,11 @@ const MENU = [
   { id: 'booking', title: 'Pedir cita', description: 'Consulta disponibilidad y reserva una cita.' },
   { id: 'available', title: 'Fechas disponibles', description: 'Consulta las fechas disponibles para atención.' },
   { id: 'appointments', title: 'Mis citas', description: 'Consulta o cancela tus próximas citas.' },
+];
+
+const DOCTOR_MENU = [
+  { id: 'all-appointments', title: 'Todas las citas', description: 'Consulta las citas registradas y el paciente asociado.' },
+  { id: 'new-center', title: 'Agregar centro', description: 'Registra un nuevo centro de salud.' },
   { id: 'centers', title: 'Centros de salud', description: 'Consulta los centros y sus datos de contacto.' },
 ];
 
@@ -63,99 +69,70 @@ function itemDetails(item) {
     item.phone,
     item.date,
     item.time ?? item.hour,
-    item.email
+    item.email,
+    item.username
   ].filter(Boolean).join(' · ');
 }
 
-function formatDay(day) {
-  const isoDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
-  return isoDate ? `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}` : day;
-}
-
 function formatApiDate(value) {
-  const isoDate = /^(\d{4})-(\d{2})-(\d{2})(.*)$/.exec(value);
-  if (!isoDate) return value;
-  const suffix = isoDate[4].replace('T', ' ').trim();
-  return `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}${suffix ? ` ${suffix}` : ''}`;
+  const dateTime = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!dateTime) throw new Error('Selecciona una fecha y hora válidas.');
+  if (dateTime[5] !== '00') throw new Error('La API solo admite citas en horas en punto.');
+  return `${dateTime[3]}/${dateTime[2]}/${dateTime[1]} ${dateTime[4]}:00:00`;
 }
 
-function dateForBooking(slot, day) {
-  if (typeof slot === 'string') {
-    return /^(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/.test(slot)
-      ? formatApiDate(slot)
-      : `${formatDay(day)} ${slot}`.trim();
-  }
-
-  const slotDate = slot?.date ?? slot?.datetime ?? slot?.dateTime;
-  const time = slot?.time ?? slot?.hour;
-  if (slotDate) {
-    const formattedDate = formatApiDate(slotDate);
-    return time ? `${formattedDate} ${time}` : formattedDate;
-  }
-  return time ? `${formatDay(day)} ${time}`.trim() : formatDay(day);
+function getLocalDateTimeValue(date) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:00:00`;
 }
 
-function dateIncludedInSlot(slot) {
-  if (typeof slot === 'string') {
-    return /^(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})/.test(slot);
-  }
-  return Boolean(slot?.date ?? slot?.datetime ?? slot?.dateTime);
+function getNextAppointmentHour() {
+  const nextHour = new Date();
+  nextHour.setHours(nextHour.getHours() + 1, 0, 0, 0);
+  return getLocalDateTimeValue(nextHour);
 }
 
-function timeIncludedInSlot(slot) {
-  const value = typeof slot === 'string'
-    ? slot
-    : [slot?.time, slot?.hour, slot?.date, slot?.datetime, slot?.dateTime].filter(Boolean).join(' ');
-  return /\d{1,2}:\d{2}/.test(value);
-}
-
-function slotLabel(slot) {
-  if (typeof slot === 'string') return slot;
-  return [
-    centerName(slot),
-    slot?.date ?? slot?.datetime ?? slot?.dateTime,
-    slot?.time ?? slot?.hour
-  ].filter(Boolean).join(' · ') || itemTitle(slot, 'Horario disponible');
+function normalizeAppointmentDateTime(value) {
+  const dateTime = /^(\d{4}-\d{2}-\d{2}T\d{2}):\d{2}$/.exec(value);
+  return dateTime ? `${dateTime[1]}:00` : value;
 }
 
 export default function Dashboard({ user, onLogout }) {
   const navigate = useNavigate();
+  const [viewMode, setViewMode] = useState('patient');
   const [activePanel, setActivePanel] = useState('');
   const [items, setItems] = useState([]);
   const [centers, setCenters] = useState([]);
-  const [availableSlots, setAvailableSlots] = useState([]);
-  const [slots, setSlots] = useState([]);
-  const [selectedCenter, setSelectedCenter] = useState('');
-  const [selectedDay, setSelectedDay] = useState('');
-  const [selectedSlot, setSelectedSlot] = useState(null);
-  const [hasSearchedDay, setHasSearchedDay] = useState(false);
+  const [minimumAppointmentDateTime, setMinimumAppointmentDateTime] = useState(getNextAppointmentHour);
+  const [appointmentDateTime, setAppointmentDateTime] = useState(getNextAppointmentHour);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const menu = viewMode === 'doctor' ? DOCTOR_MENU : MENU;
+
+  function changeView(mode) {
+    toast.dismiss();
+    setViewMode(mode);
+    setActivePanel('');
+  }
 
   async function showPanel(panel) {
+    toast.dismiss();
     setActivePanel(panel);
-    setError('');
-    setNotice('');
     setItems([]);
-    setAvailableSlots([]);
-    setSlots([]);
-    setSelectedSlot(null);
-    setHasSearchedDay(false);
     setLoading(true);
 
     try {
       if (panel === 'booking') {
-        const [centerResponse, dateResponse] = await Promise.all([
-          apiService.getAllCenters(),
-          apiService.getActiveDates()
-        ]);
+        const nextAppointmentHour = getNextAppointmentHour();
+        setMinimumAppointmentDateTime(nextAppointmentHour);
+        setAppointmentDateTime(nextAppointmentHour);
+        const centerResponse = await apiService.getAllCenters();
         setCenters(toItems(centerResponse));
-        setAvailableSlots(toItems(dateResponse));
       } else if (panel === 'available') {
         setItems(toItems(await apiService.getActiveDates()));
       } else if (panel === 'appointments') {
         setItems(toItems(await apiService.getMyDates()));
+      } else if (panel === 'all-appointments') {
+        setItems(toItems(await apiService.getAllAppointments()));
       } else if (panel === 'centers') {
         setItems(toItems(await apiService.getAllCenters()));
       } else if (panel === 'profile') {
@@ -164,89 +141,80 @@ export default function Dashboard({ user, onLogout }) {
       }
     } catch (loadError) {
       console.error(loadError);
-      setError(loadError instanceof Error ? loadError.message : 'No se pudieron cargar los datos.');
+      toast.error(loadError instanceof Error ? loadError.message : 'No se pudieron cargar los datos.');
     } finally {
       setLoading(false);
     }
   }
 
-  async function searchAvailability(event) {
+  async function createCenter(event) {
     event.preventDefault();
-    setError('');
-    setNotice('');
-    setSlots([]);
-    setSelectedSlot(null);
-    setHasSearchedDay(true);
+    const form = event.currentTarget;
+    toast.dismiss();
     setLoading(true);
+
     try {
-      setSlots(toItems(await apiService.getDatesByDay(selectedDay)));
-    } catch (loadError) {
-      console.error(loadError);
-      setError(loadError instanceof Error ? loadError.message : 'No se pudo consultar la disponibilidad.');
+      const response = await apiService.createNewCenter({
+        name: form.elements.name.value.trim(),
+        address: form.elements.address.value.trim(),
+        phone: form.elements.phone.value.trim()
+      });
+      toast.success(response?.msg ?? 'El centro se ha creado correctamente.');
+      form.reset();
+    } catch (createError) {
+      console.error(createError);
+      toast.error(createError instanceof Error ? createError.message : 'No se pudo crear el centro.');
     } finally {
       setLoading(false);
     }
   }
 
-  async function bookSelectedSlot(event) {
+  async function createAppointment(event) {
     event.preventDefault();
-    setError('');
-    setNotice('');
-    if (!selectedSlot) {
-      setError('Selecciona una hora disponible antes de pedir la cita.');
-      return;
-    }
-
-    const { slot, center, day } = selectedSlot;
-    const bookingCenter = center || (typeof slot === 'object' ? centerName(slot) : '') || selectedCenter;
-    const date = dateForBooking(slot, day || selectedDay);
-    if (!bookingCenter || !date.trim() || !timeIncludedInSlot(slot)
-      || (!dateIncludedInSlot(slot) && !day && !selectedDay)) {
-      setError('Selecciona un centro y una disponibilidad que incluya fecha y hora.');
-      return;
-    }
-
+    const form = event.currentTarget;
+    toast.dismiss();
     setLoading(true);
     try {
       await apiService.createDate({
-        centerName: bookingCenter,
-        date
+        centerName: form.elements.center.value,
+        date: formatApiDate(form.elements.date.value)
       });
-      setNotice('La solicitud de cita se ha enviado correctamente.');
-      setSlots([]);
-      setSelectedSlot(null);
-      setHasSearchedDay(false);
+      toast.success('La cita se ha creado correctamente.');
+      form.reset();
+      const nextAppointmentHour = getNextAppointmentHour();
+      setMinimumAppointmentDateTime(nextAppointmentHour);
+      setAppointmentDateTime(nextAppointmentHour);
     } catch (bookingError) {
       console.error(bookingError);
-      setError(bookingError instanceof Error ? bookingError.message : 'No se pudo solicitar la cita.');
+      toast.error(bookingError instanceof Error ? bookingError.message : 'No se pudo crear la cita.');
     } finally {
       setLoading(false);
     }
   }
 
   async function cancelAppointment(appointment) {
+    toast.dismiss();
     const center = centerName(appointment);
     if (!center || !appointment?.date) {
-      setError('No se pudo identificar el centro y la fecha de esta cita para cancelarla.');
+      toast.error('No se pudo identificar el centro y la fecha de esta cita para cancelarla.');
       return;
     }
 
-    setError('');
-    setNotice('');
     setLoading(true);
     try {
       await apiService.deleteDate({ centerName: center, date: appointment.date });
-      setNotice('La cita se ha cancelado.');
+      toast.success('La cita se ha cancelado.');
       setItems(toItems(await apiService.getMyDates()));
     } catch (cancelError) {
       console.error(cancelError);
-      setError(cancelError instanceof Error ? cancelError.message : 'No se pudo cancelar la cita.');
+      toast.error(cancelError instanceof Error ? cancelError.message : 'No se pudo cancelar la cita.');
     } finally {
       setLoading(false);
     }
   }
 
   function logout() {
+    toast.info('Has cerrado sesión.');
     localStorage.removeItem('access_token');
     onLogout();
     navigate('/login');
@@ -257,7 +225,25 @@ export default function Dashboard({ user, onLogout }) {
       <header className="navbar bg-white border-bottom">
         <div className="container">
           <Link className="navbar-brand dashboard-brand fw-bold" to="/home">Madrid te cuida</Link>
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 gap-md-3">
+            <div className="btn-group btn-group-sm" role="group" aria-label="Cambiar vista">
+              <button
+                type="button"
+                className={`btn ${viewMode === 'patient' ? 'btn-primary' : 'btn-outline-primary'}`}
+                aria-pressed={viewMode === 'patient'}
+                onClick={() => changeView('patient')}
+              >
+                Paciente
+              </button>
+              <button
+                type="button"
+                className={`btn ${viewMode === 'doctor' ? 'btn-primary' : 'btn-outline-primary'}`}
+                aria-pressed={viewMode === 'doctor'}
+                onClick={() => changeView('doctor')}
+              >
+                Médico
+              </button>
+            </div>
             <Link className="nav-link" to="/my-profile">Mi perfil</Link>
             <button type="button" className="btn btn-outline-primary btn-sm" onClick={logout}>
               Cerrar sesión
@@ -268,15 +254,19 @@ export default function Dashboard({ user, onLogout }) {
 
       <main className="container py-5">
         <div className="mb-4">
-          <p className="dashboard-eyebrow mb-1">Área personal</p>
+          <p className="dashboard-eyebrow mb-1">
+            {viewMode === 'doctor' ? 'Gestión médica' : 'Área personal'}
+          </p>
           <h1 className="display-6 fw-bold mb-2">
-            Hola, {user?.name ? user.name : user?.username ? user.username : ''}
+            {viewMode === 'doctor' ? 'Panel médico' : `Hola, ${user?.name ?? user?.username ?? ''}`}
           </h1>
-          <p className="text-body-secondary mb-0">¿Qué necesitas gestionar hoy?</p>
+          <p className="text-body-secondary mb-0">
+            {viewMode === 'doctor' ? `Sesión de ${user?.name ?? user?.username ?? 'usuario'}` : '¿Qué necesitas gestionar hoy?'}
+          </p>
         </div>
 
-        <section className="row g-3 g-lg-4" aria-label="Servicios disponibles">
-          {MENU.map((item) => (
+        <section className="row g-3 g-lg-4" aria-label={viewMode === 'doctor' ? 'Gestión médica' : 'Servicios disponibles'}>
+          {menu.map((item) => (
             <div className="col-12 col-sm-6 col-lg-4" key={item.id}>
               <button
                 type="button"
@@ -288,12 +278,12 @@ export default function Dashboard({ user, onLogout }) {
               </button>
             </div>
           ))}
-          <div className="col-12 col-sm-6 col-lg-4">
+          {viewMode === 'patient' && <div className="col-12 col-sm-6 col-lg-4">
             <Link className="dashboard-menu-card card h-100 w-100 text-start text-decoration-none" to="/my-profile">
               <span className="h5 fw-bold mb-2">Mi calendario</span>
               <span className="text-body-secondary">Revisa tus citas en el calendario personal.</span>
             </Link>
-          </div>
+          </div>}
         </section>
 
         {activePanel && (
@@ -302,29 +292,22 @@ export default function Dashboard({ user, onLogout }) {
               <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
                 <div>
                   <p className="dashboard-eyebrow mb-1">Gestión de servicios</p>
-                  <h2 className="h4 fw-bold mb-0">{MENU.find((item) => item.id === activePanel)?.title}</h2>
+                  <h2 className="h4 fw-bold mb-0">{menu.find((item) => item.id === activePanel)?.title}</h2>
                 </div>
                 <button type="button" className="btn-close" aria-label="Cerrar panel" onClick={() => setActivePanel('')} />
               </div>
 
-              {error && <p className="alert alert-danger" role="alert">{error}</p>}
-              {notice && <p className="alert alert-success" role="status">{notice}</p>}
               {loading && <p className="text-body-secondary" role="status">Cargando…</p>}
 
               {activePanel === 'booking' && !loading && (
                 <div className="booking-form">
-                  <form className="row g-3 align-items-end" onSubmit={searchAvailability}>
-                    <div className="col-12 col-md-6">
+                  <form className="row g-3 align-items-end" onSubmit={createAppointment}>
+                    <div className="col-12 col-md-5">
                       <label className="form-label" htmlFor="booking-center">Centro</label>
                       <select
                         id="booking-center"
                         className="form-select"
-                        value={selectedCenter}
-                        onChange={(event) => {
-                          setSelectedCenter(event.target.value);
-                          setSelectedSlot(null);
-                          setHasSearchedDay(false);
-                        }}
+                        name="center"
                         required
                       >
                         <option value="" disabled>Selecciona un centro</option>
@@ -334,95 +317,29 @@ export default function Dashboard({ user, onLogout }) {
                         })}
                       </select>
                     </div>
-                    <div className="col-12 col-md-4">
-                      <label className="form-label" htmlFor="booking-day">Día</label>
+                    <div className="col-12 col-md-5">
+                      <label className="form-label" htmlFor="booking-datetime">Fecha y hora</label>
                       <input
-                        id="booking-day"
+                        id="booking-datetime"
                         className="form-control"
-                        type="date"
-                        value={selectedDay}
-                        onChange={(event) => {
-                          setSelectedDay(event.target.value);
-                          setSelectedSlot(null);
-                          setHasSearchedDay(false);
-                        }}
+                        name="date"
+                        type="datetime-local"
+                        min={minimumAppointmentDateTime}
+                        step="3600"
+                        value={appointmentDateTime}
+                        onChange={(event) => setAppointmentDateTime(
+                          normalizeAppointmentDateTime(event.target.value)
+                        )}
                         required
                       />
+                      <div className="form-text">Selecciona una hora en punto.</div>
                     </div>
                     <div className="col-12 col-md-2 d-grid">
-                      <button className="btn btn-primary" type="submit" disabled={!centers.length}>
-                        Buscar
+                      <button className="btn btn-primary" type="submit" disabled={loading || !centers.length}>
+                        Crear
                       </button>
                     </div>
                   </form>
-
-                  {(slots.length > 0 || availableSlots.length > 0) && (
-                    <form className="mt-4" onSubmit={bookSelectedSlot}>
-                      {slots.length > 0 && (
-                        <fieldset className="mb-4">
-                          <legend className="h6 fw-bold">Horarios para el día seleccionado</legend>
-                          <div className="list-group">
-                        {slots.map((slot, index) => (
-                          <label className="list-group-item d-flex align-items-center gap-3" key={index}>
-                            <input
-                              className="form-check-input m-0"
-                              type="radio"
-                              name="selected-slot"
-                              checked={selectedSlot?.source === 'day' && selectedSlot.index === index}
-                              onChange={() => setSelectedSlot({
-                                slot,
-                                center: selectedCenter,
-                                day: selectedDay,
-                                source: 'day',
-                                index
-                              })}
-                            />
-                            <span>{slotLabel(slot)}</span>
-                          </label>
-                        ))}
-                          </div>
-                        </fieldset>
-                      )}
-
-                      {availableSlots.length > 0 && (
-                        <fieldset>
-                          <legend className="h6 fw-bold">Todas las horas disponibles</legend>
-                          <div className="list-group">
-                            {availableSlots.map((slot, index) => (
-                              <label className="list-group-item d-flex align-items-center gap-3" key={index}>
-                                <input
-                                  className="form-check-input m-0"
-                                  type="radio"
-                                  name="selected-slot"
-                                  checked={selectedSlot?.source === 'active' && selectedSlot.index === index}
-                                  onChange={() => setSelectedSlot({
-                                    slot,
-                                    center: typeof slot === 'object' ? centerName(slot) : '',
-                                    day: dateIncludedInSlot(slot) ? '' : selectedDay,
-                                    source: 'active',
-                                    index
-                                  })}
-                                />
-                                <span>{slotLabel(slot)}</span>
-                              </label>
-                            ))}
-                          </div>
-                        </fieldset>
-                      )}
-
-                      <button className="btn btn-primary mt-3" type="submit" disabled={loading || !selectedSlot}>
-                        Pedir cita
-                      </button>
-                    </form>
-                  )}
-                  {!loading && hasSearchedDay && selectedDay && slots.length === 0 && !error && (
-                    <p className="text-body-secondary mt-3 mb-0">
-                      No hay horarios para ese día. Puedes elegir una de las disponibilidades generales.
-                    </p>
-                  )}
-                  {!loading && !slots.length && !availableSlots.length && !error && (
-                    <p className="text-body-secondary mt-3 mb-0">No hay otras horas disponibles en este momento.</p>
-                  )}
                 </div>
               )}
 
@@ -440,6 +357,35 @@ export default function Dashboard({ user, onLogout }) {
                     </button>
                   )}
                 />
+              )}
+
+              {activePanel === 'all-appointments' && !loading && (
+                <DataList
+                  items={items}
+                  empty="No hay citas registradas."
+                />
+              )}
+
+              {activePanel === 'new-center' && !loading && (
+                <form className="row g-3" onSubmit={createCenter}>
+                  <div className="col-12 col-md-6">
+                    <label className="form-label" htmlFor="center-name">Nombre del centro</label>
+                    <input className="form-control" id="center-name" name="name" required />
+                  </div>
+                  <div className="col-12 col-md-6">
+                    <label className="form-label" htmlFor="center-phone">Teléfono</label>
+                    <input className="form-control" id="center-phone" name="phone" type="tel" required />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label" htmlFor="center-address">Dirección</label>
+                    <input className="form-control" id="center-address" name="address" required />
+                  </div>
+                  <div className="col-12">
+                    <button className="btn btn-primary" type="submit" disabled={loading}>
+                      Crear centro
+                    </button>
+                  </div>
+                </form>
               )}
 
               {['available', 'centers', 'profile'].includes(activePanel) && !loading && (

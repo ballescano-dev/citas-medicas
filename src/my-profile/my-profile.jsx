@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import * as apiService from '../services/api-service.js';
 import './my-profile.css';
 
@@ -7,8 +8,14 @@ const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
 function toDateKey(value) {
   if (typeof value !== 'string') return '';
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return match ? `${match[1]}-${match[2]}-${match[3]}` : '';
+
+  const isoDate = /^(\d{4})-(\d{2})-(\d{2})(?:T|$)/.exec(value);
+  if (isoDate) return `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
+
+  const apiDate = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s|$)/.exec(value);
+  if (!apiDate) return '';
+
+  return `${apiDate[3]}-${apiDate[2].padStart(2, '0')}-${apiDate[1].padStart(2, '0')}`;
 }
 
 function formatDate(date) {
@@ -33,7 +40,6 @@ function appointmentDescription(appointment) {
 export default function MyProfile({ user }) {
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(Boolean(user));
-  const [error, setError] = useState('');
   const [visibleMonth, setVisibleMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
@@ -59,7 +65,7 @@ export default function MyProfile({ user }) {
       })
       .catch((loadError) => {
         console.error(loadError);
-        if (active) setError('No se pudieron cargar tus citas. Inténtalo más tarde.');
+        if (active) toast.error('No se pudieron cargar tus citas. Inténtalo más tarde.');
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -184,7 +190,6 @@ export default function MyProfile({ user }) {
             ))}
           </div>
           {loading && <p className="calendar-status" role="status">Cargando tus citas…</p>}
-          {error && <p className="calendar-error" role="alert">{error}</p>}
         </div>
 
         <div className="selected-appointments surface-bright">

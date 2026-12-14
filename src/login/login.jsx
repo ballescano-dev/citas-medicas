@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import * as apiService from '../services/api-service'
 import './login.css';
 
 export default function Login({ registeredUser, onAuthenticated }) {
   const navigate = useNavigate();
-  const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError('');
+    toast.dismiss();
     setIsSubmitting(true);
 
     const formData = {
@@ -30,10 +30,11 @@ export default function Login({ registeredUser, onAuthenticated }) {
         ? registeredUser
         : await apiService.getMyProfile();
       onAuthenticated(profile.user ?? profile);
+      toast.success('Inicio de sesión correcto.');
       navigate('/home');
     } catch (error) {
       console.error(error);
-      setError('No se pudo iniciar sesión o cargar el perfil. Comprueba tus datos e inténtalo de nuevo.');
+      toast.error('No se pudo iniciar sesión o cargar el perfil. Comprueba tus datos e inténtalo de nuevo.');
     } finally {
       setIsSubmitting(false);
     }
@@ -58,7 +59,6 @@ export default function Login({ registeredUser, onAuthenticated }) {
             <label htmlFor="password-input" className="form-label mb-1">Contraseña</label>
             <input type="password" name="password" id="password-input" className="form-control" required/>
           </div>
-          {error && <p className="alert alert-danger mb-0" role="alert">{error}</p>}
           <button type="submit" className="btn btn-primary w-100" disabled={isSubmitting}>
             {isSubmitting ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>

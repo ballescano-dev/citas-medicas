@@ -210,14 +210,9 @@
   justify-self: center;
 }
 
-.calendar-status,
-.calendar-error {
+.calendar-status {
   margin: 1rem 0 0;
   color: var(--on-surface-variant);
-}
-
-.calendar-error {
-  color: var(--error);
 }
 
 .selected-appointments {
