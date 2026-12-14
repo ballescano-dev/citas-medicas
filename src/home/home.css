@@ -1,7 +1,50 @@
-nav {
-  padding: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: end;
-  gap: 10px;
+.home-page {
+  color: var(--on-background);
+  font-family: var(--body-font), sans-serif;
+}
+
+.home-brand,
+.home-brand:hover {
+  color: var(--primary);
+  font-family: var(--title-font), sans-serif;
+}
+
+.home-auth {
+  --bs-primary-rgb: 137, 0, 26;
+  --bs-btn-color: var(--on-primary);
+}
+
+.home-auth .btn-primary {
+  --bs-btn-bg: var(--primary);
+  --bs-btn-border-color: var(--primary);
+  --bs-btn-hover-bg: var(--primary-container);
+  --bs-btn-hover-border-color: var(--primary-container);
+  --bs-btn-active-bg: var(--primary-container);
+  --bs-btn-active-border-color: var(--primary-container);
+  --bs-btn-disabled-bg: var(--primary);
+  --bs-btn-disabled-border-color: var(--primary);
+}
+
+.home-auth .btn-outline-primary {
+  --bs-btn-color: var(--primary);
+  --bs-btn-border-color: var(--outline-variant);
+  --bs-btn-hover-color: var(--on-primary);
+  --bs-btn-hover-bg: var(--primary);
+  --bs-btn-hover-border-color: var(--primary);
+  --bs-btn-active-color: var(--on-primary);
+  --bs-btn-active-bg: var(--primary);
+  --bs-btn-active-border-color: var(--primary);
+}
+
+.home-auth > .primary-container {
+  padding: 0;
+  background: transparent;
+  color: var(--on-surface);
+}
+
+.home-auth > .primary-container h1 {
+  margin-bottom: 1rem;
+  color: var(--on-background);
+  font-family: var(--title-font), sans-serif;
+  font-size: 1.5rem;
 }

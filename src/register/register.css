@@ -1,0 +1,7 @@
+.register-error {
+  color: var(--error);
+}
+
+label:has(+ :required)::after {
+  content: ' *';
+}

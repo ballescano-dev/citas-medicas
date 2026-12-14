@@ -1,45 +1,65 @@
-import { useState } from 'react';
 import Login from '../login/login';
 import Register from '../register/register';
 import './home.css';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-export default function Home() {
-  const [modo, setModo] = useState('login');
+export default function Home({ registeredUser, onRegistered, onAuthenticated }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const modo = location.pathname === '/register' ? 'register' : 'login';
+
   return (
-    <>
-      <header>
-        <div className="container-fluid primary-container">
-          <div className="row">
-            <div className="col-6">
-              <h2>Madrid te cuida</h2>
-            </div>
-            <div className="col-6">
-              <nav class="navbar bg-body-tertiary">
-              <form class="container-fluid justify-content-center">
-                <Link to='/' class="btn btn-outline-success me-2" type="button">Inicio</Link>
-                <Link to='/my-profile' class="btn btn-outline-success me-2" type="button">Mi carpeta de salud</Link>
-                {/* <button class="btn btn-outline-success me-2" type="button">Inicio</button>
-                <button class="btn btn-sm btn-outline-secondary" type="button">Smaller button</button> */}
-              </form>
-            </nav>
-            </div>
-          </div>
+    <div className="home-page d-flex min-vh-100 flex-column bg-body-tertiary">
+      <header className="navbar bg-white border-bottom">
+        <div className="container">
+          <Link className="navbar-brand home-brand fw-bold" to="/login">Madrid te cuida</Link>
+          <nav className="navbar-nav flex-row gap-3" aria-label="Navegación principal">
+            <Link className="nav-link" to="/login">Inicio</Link>
+            <Link className="nav-link" to="/my-profile">Mi carpeta de salud</Link>
+          </nav>
         </div>
       </header>
-      <div id='auth'>
-        <section className='primary-container'>
-          <div className='d-flex gap-2 mb-4'>
-            <button type='button' onClick={() => setModo('login')}>
-              Iniciar sesión
-            </button>
-            <button type='button' onClick={() => setModo('register')}>
-              Registrarse
-            </button>
+
+      <main className="container d-flex flex-grow-1 align-items-center justify-content-center py-5" id="auth">
+        <div className="row justify-content-center w-100">
+          <div className="col-12 col-sm-10 col-md-8 col-lg-6 col-xl-5">
+            <section className="card border-0 rounded-4 shadow-sm home-auth">
+              <div className="card-body p-4 p-md-5">
+                <div className="text-center mb-4">
+                  <h1 className="h2 fw-bold mt-3">Bienvenido/a</h1>
+                  <p className="text-body-secondary mb-0">
+                    Accede a tu espacio personal para gestionar tu salud y tus citas.
+                  </p>
+                </div>
+
+                <div className="btn-group w-100 mb-4" role="group" aria-label="Acceso">
+                  <button
+                    type="button"
+                    className={`btn ${modo === 'login' ? 'btn-primary' : 'btn-outline-primary'}`}
+                    aria-pressed={modo === 'login'}
+                    onClick={() => navigate('/login')}
+                  >
+                    Iniciar sesión
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn ${modo === 'register' ? 'btn-primary' : 'btn-outline-primary'}`}
+                    aria-pressed={modo === 'register'}
+                    onClick={() => navigate('/register')}
+                  >
+                    Registrarse
+                  </button>
+                </div>
+
+                {modo === 'login'
+                  ? <Login registeredUser={registeredUser} onAuthenticated={onAuthenticated} />
+                  : <Register onRegistered={onRegistered} />}
+                  <small>Los campos marcados con * son obligatorios</small>
+              </div>
+            </section>
           </div>
-          {modo === 'login' ? <Login /> : <Register />}
-        </section>
-      </div>
-    </>
+        </div>
+      </main>
+    </div>
   );
 }
