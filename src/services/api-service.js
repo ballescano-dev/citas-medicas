@@ -147,6 +147,21 @@ export async function register(data) {
       'phone': data.phone
     })
   });
-  if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
-  return await response.json();
+  const text = await response.text();
+  let body;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    body = text;
+  }
+
+  if (!response.ok) {
+    const message = typeof body === 'object' && body !== null
+      ? body.error ?? body.message
+      : body;
+    throw new Error(message || `Error HTTP: ${response.status} ${response.statusText}`);
+  }
+
+  return body;
 }
